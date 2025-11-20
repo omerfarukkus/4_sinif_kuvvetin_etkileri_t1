@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuvvetin Etkileri Testi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Quicksand Font Import -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Tailwind configuration for Quicksand */
+        :root {
+            --quiz-bg-color: #386641; /* Koyu yeşil arka plan (dış) */
+            --card-color: #436A4B; /* Kart rengi (iç) */
+            --pencil-color: #FFC300; /* Kalem/Can rengi */
+            --text-color: #FFFFFF; /* Beyaz metin */
+            --border-color: #8B4513; /* Kahverengi kenarlık */
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--quiz-bg-color);
+            min-height: 100vh;
+        }
+
+        .quiz-card {
+            background-color: var(--card-color);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+            /* Kahverengi kenarlık uygulaması */
+            border: 8px solid var(--border-color);
+            /* Görseldeki gibi yuvarlak kenarlık */
+            border-radius: 20px; 
+        }
+
+        .option-button {
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.3s;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+        }
+
+        .option-button:hover:not(.disabled):not(.correct):not(.incorrect) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .option-button:active:not(.disabled):not(.correct):not(.incorrect) {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .option-button.correct {
+            background-color: #34D399; /* Tailwind Green 400 */
+            box-shadow: 0 4px 0 #10B981; /* Daha koyu yeşil */
+            pointer-events: none;
+            color: white;
+            animation: pulse-correct 0.5s 1;
+        }
+
+        .option-button.incorrect {
+            background-color: #F87171; /* Tailwind Red 400 */
+            box-shadow: 0 4px 0 #EF4444; /* Daha koyu kırmızı */
+            pointer-events: none;
+            color: white;
+            animation: shake 0.5s 1;
+        }
+
+        .pencil-icon {
+            filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.3));
+        }
+
+        /* Uyar mesajları için animasyon */
+        .feedback-message {
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .feedback-message.show {
+            opacity: 1;
+        }
+
+        /* CSS Animations */
+        @keyframes pulse-correct {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-box {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* Mobile Layout Adjustments (Default is mobile-first) */
+        @media (min-width: 640px) {
+            .quiz-card {
+                max-width: 600px;
+            }
+        }
+
+        /* Kalem SVG Stili */
+        .pencil-svg {
+            width: 35px; /* Boyutu biraz büyüttüm */
+            height: 35px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+    <!-- Ana Quiz Kartı -->
+    <div id="quiz-container" class="quiz-card p-6 md:p-8 rounded-3xl w-full max-w-lg min-h-[400px] flex flex-col justify-between">
+
+        <!-- Can ve Soru Sayacı -->
+        <div class="header mb-6">
+            <div class="flex justify-between items-center mb-4 h-8">
+                <!-- Can Kalemleri -->
+                <div id="lives-container" class="flex justify-start space-x-2">
+                    <!-- Can Kalemleri buraya JS ile eklenecek -->
+                </div>
+                <!-- Soru Sayacı -->
+                <span id="question-counter" class="text-xl font-bold text-gray-200">1 / 12</span>
+            </div>
+            
+            <div id="feedback-message" class="feedback-message text-center font-bold text-lg h-6 mb-4">
+                <!-- Doğru/Yanlış mesajı buraya gelecek -->
+            </div>
+        </div>
+
+        <!-- Soru ve Seçenekler -->
+        <div id="quiz-content">
+            <!-- Soru Metni -->
+            <div id="question-box" class="question-box bg-white/10 p-4 rounded-xl mb-6 flex items-center justify-center min-h-[100px] shadow-inner">
+                <p id="question-text" class="text-2xl md:text-3xl text-center font-bold text-white leading-relaxed">Yükleniyor...</p>
+            </div>
+            
+            <!-- Seçenek Butonları -->
+            <div id="options-container" class="grid grid-cols-2 gap-4">
+                <!-- Seçenekler buraya JS ile eklenecek -->
+            </div>
+        </div>
+
+        <!-- Sonuç Ekranı (Başlangıçta gizli) -->
+        <div id="result-screen" class="hidden text-center mt-8">
+            <h2 class="text-3xl font-bold text-white mb-4">Test Bitti!</h2>
+            <p id="final-score" class="text-2xl text-gray-200 mb-6">Skorunuz: 0 / 12</p>
+            <button onclick="restartQuiz()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-xl transition duration-200 shadow-lg">
+                Tekrar Dene
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // API anahtarını kullanmayacağımız için boş bırakıyoruz
+        const apiKey = ""; 
+
+        // Yüklenen PDF dosyalarından (DERSLİG - Kuvvetin Etkileri) seçilen gerçek sorular
+        const quizData = [
+            {
+                // Kaynak: 3.pdf - Soru 1 (Düzeltildi)
+                question: "Aşağıdaki seçeneklerde verilen bilgilerden hangisi yanlıştır?",
+                options: [
+                    "Kırmızı ışığa yaklaşan bir otobüs yavaşlama hareketi yapar", 
+                    "Saatlerde akrep ve yelkovan dönme hareketi yapar", 
+                    "Esnek cisimlere gereğinden fazla kuvvet uygulansa da esneklik özelliklerini kaybetmezler", 
+                    "Birbirlerine top atan çocuklar topun yönünü değiştirirler"
+                ],
+                answer: 2 // Yanlış olan ifade: Esnek cisimlere fazla kuvvet uygulanırsa esnekliğini KAYBEDERLER.
+            },
+            {
+                // Kaynak: 3.pdf - Ayçiçeği Sorusu
+                question: "Ayçiçeğinin gün içinde Güneş'i takip ederek doğudan batıya doğru hareket etmesi hangi harekettir?",
+                options: ["Sallanma", "Yer Değiştirme", "Dönme", "Yön Değiştirme"],
+                answer: 3 // Yön Değiştirme
+            },
+            {
+                // Kaynak: 3.pdf - Direksiyon Sorusu
+                question: "Arabanın direksiyonunu hareket ettirirken kuvvetin hangi etkisinden yararlanırız?",
+                options: ["İtme", "Dönme", "Hızlanma", "Çekme"],
+                answer: 1 // Dönme
+            },
+            {
+                // Kaynak: 4.pdf - Soru 3 (Düzeltildi)
+                question: "Aşağıdaki ifadelerden hangisi yanlıştır?",
+                options: [
+                    "Havalanmaya çalışan uçak hızlanma hareketi yapar", 
+                    "Varlıkları hareket ettirmek için sadece itme kuvveti uygularız", 
+                    "Bir cisme kuvvet uygulandığı zaman cismin şekli değişebilir", 
+                    "Sünger, yay, top, balon esnek cisimlere örnektir"
+                ],
+                answer: 1 // Yanlış olan: Sadece itme değil, çekme kuvveti de kullanırız.
+            },
+            {
+                // Kaynak: 4.pdf - Soru 5
+                question: "İnişe geçen bir uçak aşağıdaki hareketlerden hangisini yapar?",
+                options: ["Yavaşlama", "Hızlanma", "Yön Değiştirme", "Sallanma"],
+                answer: 0 // Yavaşlama
+            },
+            {
+                // Kaynak: 4.pdf - Soru 4 (Uyarlanmış)
+                question: "Aşağıdakilerden hangisi kuvvet uygulandığında şekli değişen fakat kuvvet kalkınca eski haline dönemeyen (esnek olmayan) bir cisimdir?",
+                options: ["Paket lastiği", "Sünger", "Oyun hamuru", "Yay"],
+                answer: 2 // Oyun hamuru
+            },
+            {
+                // Kaynak: 1.pdf - Soru 1
+                question: "Kuvvetin etkileri ile ilgili verilen bilgilerden hangisi yanlıştır?",
+                options: ["Kuvvet hareketini hızlandırır", "Kuvvet hareketini yavaşlatır", "Kuvvet hareketini durdurur", "Kuvvet cisimlerin kütlesini artırır"],
+                answer: 3 // Yanlış olan: Kuvvet kütleyi değiştirmez.
+            },
+            {
+                // Kaynak: 1.pdf - Halat Yarışı Sorusu
+                question: "Halat çekme yarışı yapan gruplar ipe hangi kuvveti uygular?",
+                options: ["İtme", "Çekme", "Dönme", "Sallanma"],
+                answer: 1 // Çekme
+            },
+            {
+                // Kaynak: 1.pdf - Soru 4
+                question: "Hareket halindeki bir cismin hızını artırmak için ne yapılmalıdır?",
+                options: ["Harekete zıt yönde kuvvet uygulanmalı", "Önüne engel konulmalı", "Arkasından zıt yönde çekilmeli", "Hareket yönünde kuvvet uygulanmalı"],
+                answer: 3 // Hareket yönünde kuvvet uygulanmalı
+            },
+            {
+                // Kaynak: 2.pdf - Gemi Sorusu
+                question: "Limana yaklaşan bir gemi aşağıdaki hareketlerden hangisini yapar?",
+                options: ["Hızlanma", "Yön değiştirme", "Dönme", "Yavaşlama"],
+                answer: 3 // Yavaşlama
+            },
+            {
+                // Kaynak: 2.pdf - Hızlanma Sorusu
+                question: "Aşağıda verilenlerden hangisi hızlanma hareketi yapar?",
+                options: ["Yokuş aşağı bırakılan top", "Vantilatörün çalışması", "İskeleye yanaşan gemi", "Pencereyi açmak"],
+                answer: 0 // Yokuş aşağı bırakılan top
+            },
+            {
+                // Kaynak: 2.pdf - Musluk Sorusu
+                question: "Ellerini yıkamak için musluğu açan Ahmet, musluğa hangi hareketi yaptırır?",
+                options: ["İtme", "Sallanma", "Dönme", "Çekme"],
+                answer: 2 // Dönme
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let lives = 4;
+        let isAnswered = false; // Otomatik geçiş için bayrak
+        
+        // DOM elementleri
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainerEl = document.getElementById('options-container');
+        const questionCounterEl = document.getElementById('question-counter');
+        const livesContainerEl = document.getElementById('lives-container');
+        const quizContentEl = document.getElementById('quiz-content');
+        const resultScreenEl = document.getElementById('result-screen');
+        const finalScoreEl = document.getElementById('final-score');
+        const feedbackMessageEl = document.getElementById('feedback-message');
+        const quizContainerEl = document.getElementById('quiz-container');
+
+        // Can Simgesi (Görseldeki kaleme benzer hale getirildi)
+        const pencilSvg = `
+            <svg class="pencil-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Kalemin gövdesi (sarı) -->
+                <rect x="15" y="25" width="60" height="50" transform="rotate(-30 15 25)" fill="#FFC300" rx="10"/>
+                <!-- Uç kısmı (pembe/kırmızı silgi) -->
+                <rect x="5" y="20" width="15" height="15" transform="rotate(-30 5 20)" fill="#E91E63" rx="3"/>
+                <!-- Kurşun kısmı (gri) -->
+                <polygon points="50,45 80,75 80,65" transform="rotate(-30 65 60)" fill="#757575"/>
+                <!-- Kurşun ucu (siyah) -->
+                <polygon points="50,45 60,65 50,55" transform="rotate(-30 55 50)" fill="#212121"/>
+            </svg>
+        `;
+
+        // Fonksiyonlar
+
+        // Can simgelerini günceller
+        function updateLives() {
+            livesContainerEl.innerHTML = '';
+            // Can simgelerini (dolu) ekle
+            for (let i = 0; i < lives; i++) {
+                livesContainerEl.innerHTML += `<div class="pencil-icon">${pencilSvg}</div>`;
+            }
+            // Kaybedilen can simgelerini (soluk) ekle
+            for (let i = lives; i < 4; i++) {
+                livesContainerEl.innerHTML += `<div class="pencil-icon opacity-30">${pencilSvg}</div>`;
+            }
+        }
+
+        // Soru ve seçenekleri ekrana getirir
+        function displayQuestion() {
+            if (currentQuestionIndex >= quizData.length) {
+                showResults();
+                return;
+            }
+
+            isAnswered = false; // Yeni soru, cevaplanmadı
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            
+            // Soru metni animasyonla değiştirme
+            questionTextEl.parentElement.classList.remove('question-box');
+            setTimeout(() => {
+                questionTextEl.textContent = currentQuestion.question;
+                questionTextEl.parentElement.classList.add('question-box');
+            }, 100);
+
+            optionsContainerEl.innerHTML = ''; // Seçenekleri temizle
+            
+            // Soru sayacını güncelle
+            questionCounterEl.textContent = `${currentQuestionIndex + 1} / ${quizData.length}`;
+
+            // Görseldeki renk sıralamasına yakın renk sınıfları
+            const colorClasses = [
+                'bg-blue-500 hover:bg-blue-600 shadow-blue-800', // Mavi
+                'bg-pink-500 hover:bg-pink-600 shadow-pink-800', // Pembe
+                'bg-green-500 hover:bg-green-600 shadow-green-800', // Yeşil
+                'bg-yellow-500 hover:bg-yellow-600 shadow-yellow-800' // Turuncu/Sarı
+            ];
+            
+            // Seçenek butonlarını oluştur
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = `option-button ${colorClasses[index]} text-white font-bold py-3 px-4 rounded-xl text-lg w-full text-center whitespace-normal`;
+                button.dataset.index = index;
+                button.addEventListener('click', handleAnswerClick);
+                optionsContainerEl.appendChild(button);
+            });
+
+            // Feedback mesajını temizle
+            feedbackMessageEl.classList.remove('show', 'text-green-300', 'text-red-300');
+            feedbackMessageEl.textContent = '';
+        }
+
+        // Seçenek tıklama olayını yönetir
+        function handleAnswerClick(event) {
+            if (isAnswered) return; // Zaten cevaplanmışsa bir şey yapma
+            
+            isAnswered = true; // Cevaplandı olarak işaretle
+            const selectedButton = event.target;
+            const selectedIndex = parseInt(selectedButton.dataset.index);
+            const correctIndex = quizData[currentQuestionIndex].answer;
+            
+            // Tüm butonları devre dışı bırak
+            Array.from(optionsContainerEl.children).forEach(btn => btn.classList.add('disabled'));
+
+            if (selectedIndex === correctIndex) {
+                // Doğru cevap
+                score++;
+                selectedButton.classList.add('correct');
+                feedbackMessageEl.textContent = 'Doğru!';
+                feedbackMessageEl.classList.add('show', 'text-green-300');
+            } else {
+                // Yanlış cevap
+                lives--;
+                updateLives();
+                selectedButton.classList.add('incorrect');
+                
+                // Doğru cevabı işaretle
+                const correctButton = Array.from(optionsContainerEl.children).find(btn => parseInt(btn.dataset.index) === correctIndex);
+                if (correctButton) {
+                    correctButton.classList.add('correct');
+                }
+
+                feedbackMessageEl.textContent = 'Yanlış!';
+                feedbackMessageEl.classList.add('show', 'text-red-300');
+
+                // Can kalmadıysa
+                if (lives <= 0) {
+                    setTimeout(showResults, 1500); // 1.5 saniye sonra sonuçları göster
+                    return;
+                }
+            }
+
+            // Otomatik geçiş
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < quizData.length) {
+                    displayQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1500); // 1.5 saniye bekle
+        }
+
+        // Sonuç ekranını gösterir
+        function showResults() {
+            quizContentEl.classList.add('hidden');
+            resultScreenEl.classList.remove('hidden');
+            finalScoreEl.textContent = `Skorunuz: ${score} / ${quizData.length}`;
+            quizContainerEl.classList.add('min-h-[300px]');
+        }
+
+        // Testi yeniden başlatır
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            lives = 4;
+            isAnswered = false;
+            
+            resultScreenEl.classList.add('hidden');
+            quizContentEl.classList.remove('hidden');
+            quizContainerEl.classList.remove('min-h-[300px]');
+            
+            updateLives();
+            displayQuestion();
+        }
+
+        // Uygulama başlangıcı
+        window.onload = function() {
+            updateLives();
+            displayQuestion();
+        };
+
+    </script>
+</body>
+</html>
